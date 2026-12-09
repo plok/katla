@@ -49,7 +49,7 @@ public:
 
     katla::result<void, Error> create(std::string path);
 
-    katla::result<SqliteQueryResult, Error> exec(std::string sql);
+    katla::result<SqliteQueryResult, Error> exec(const std::string& sql);
 
     katla::result<SqliteQueryResult, Error> insert(std::string table,  katla::span<std::pair<std::string, std::string>> values);
 

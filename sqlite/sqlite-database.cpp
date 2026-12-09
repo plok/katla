@@ -120,26 +120,22 @@ int callbackFunc(void* user, int nrOfColumns, char** data, char** columnNames) {
     return 0;
 }
 
-katla::result<SqliteQueryResult, Error> SqliteDatabase::exec(std::string sql)
+katla::result<SqliteQueryResult, Error> SqliteDatabase::exec(const std::string& sql)
 {
     if (m_handle == nullptr) {
-        return Error(katla::make_error_code(katla::SqliteErrorCodes::DatabaseNotOpened), katla::format("Database not opened"));;
+        return Error(katla::make_error_code(katla::SqliteErrorCodes::DatabaseNotOpened),
+                     katla::format("Database not opened"));
     }
 
     char* errorMessage = nullptr;
-
     SqliteQueryResult queryResult;
+    auto result = sqlite3_exec(m_handle, sql.c_str(), callbackFunc, &queryResult, &errorMessage);
 
-    auto result = sqlite3_exec(
-        m_handle,
-        sql.c_str(),
-        callbackFunc,
-        &queryResult,
-        &errorMessage
-    );
-
-    if (result != 0 && errorMessage) {
-        return Error(katla::make_error_code(katla::SqliteErrorCodes::QueryFailed), katla::format("Error executing query : {}", errorMessage));
+    if (result != SQLITE_OK) {
+        std::string message = errorMessage != nullptr ? errorMessage : sqlite3_errstr(result);
+        sqlite3_free(errorMessage); // can be safely called with nullptr
+        return Error(katla::make_error_code(katla::SqliteErrorCodes::QueryFailed),
+                     katla::format("Error executing query : {}", message));
     }
 
     return queryResult;

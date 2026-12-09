@@ -53,15 +53,15 @@ int handleHttpNewConnection(lws* wsi, WebSocketServerLwsPrivate* server)
     client->m_request = std::make_shared<IncomingHttpRequest>(request);
 
     if (!request.contentLength) {
-        auto request = client->m_request->completedRequest();
-        server->handleHttpRequest(client, *request);
+        auto completedRequest = client->m_request->completedRequest();
+        client->m_request.reset();
+        server->handleHttpRequest(client, *completedRequest);
 
         if (client->hasDataToSend()) {
             lws_callback_on_writable(wsi);
         } else {
             return 1;
         }
-
     }
 
     return 0;
@@ -104,18 +104,23 @@ static int callbackWebsocketServer(lws* wsi, enum lws_callback_reasons reason, v
         break;
 
     case LWS_CALLBACK_HTTP_BODY: {
-        katla::span<std::byte> bytes(reinterpret_cast<std::byte*>(in), len);
-
         auto& client = webSocketServer->httpClientsMap[static_cast<void*>(wsi)];
-
+        if (!client->m_request) {
+            break;
+        }
+        katla::span<std::byte> bytes(reinterpret_cast<std::byte*>(in), len);
         client->m_request->insert(bytes);
-
         break;
     }
     case LWS_CALLBACK_HTTP_BODY_COMPLETION: {
         auto& client = webSocketServer->httpClientsMap[static_cast<void*>(wsi)];
+        if (!client->m_request) {
+            // Already handled in LWS_CALLBACK_HTTP; lws still sends body callbacks for Content-Length: 0
+            break;
+        }
 
         auto request = client->m_request->completedRequest();
+        client->m_request.reset();
 
         webSocketServer->handleHttpRequest(client, *request);
 

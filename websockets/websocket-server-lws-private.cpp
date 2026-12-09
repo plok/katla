@@ -156,21 +156,29 @@ std::optional<http_status> WebSocketServerLwsPrivate::toLwsStatusCode(HttpStatus
     return {};
 }
 
-bool WebSocketServerLwsPrivate::matchInclusiveUrl(std::string requestUrl, std::string subscribedUrl) {
-    auto requestSplits = katla::string::split(requestUrl, "/");
-    auto subscribedSplits = katla::string::split(subscribedUrl, "/");
-
-    for(size_t i = 0; i < subscribedSplits.size(); i++) {
+bool WebSocketServerLwsPrivate::matchInclusiveUrl(const std::string& requestUrl, const std::string& subscribedUrl)
+{
+    const auto splitPath = [](const std::string& url) {
+        auto segments = katla::string::split(url, "/");
+        while (segments.size() > 1 && segments.back().empty()) {
+            segments.pop_back();
+        }
+        return segments;
+    };
+    const auto requestSplits = splitPath(requestUrl);
+    const auto subscribedSplits = splitPath(subscribedUrl);
+    if (requestSplits.size() != subscribedSplits.size()) {
+        return false;
+    }
+    for (size_t i = 0; i < subscribedSplits.size(); i++) {
         // don't compare input variables
         if (katla::string::startsWith(subscribedSplits[i], ":")) {
             continue;
         }
-
-        if (i < requestSplits.size() && subscribedSplits[i] != requestSplits[i]) {
+        if (subscribedSplits[i] != requestSplits[i]) {
             return false;
         }
     }
-
     return true;
 }
 

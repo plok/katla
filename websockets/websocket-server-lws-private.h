@@ -34,7 +34,7 @@ struct WebSocketServerLwsPrivate
     // TODO use a promise for the bytes. So the body can be handles later
     void handleHttpRequest(const std::shared_ptr<WebSocketServerClientLwsImpl>& client, const katla::HttpRequest& request);
 
-    bool matchInclusiveUrl(std::string requestUrl, std::string subscribedUrl);
+    [[nodiscard]] static bool matchInclusiveUrl(const std::string& requestUrl, const std::string& subscribedUrl);
 
     static std::optional<http_status> toLwsStatusCode(HttpStatusCode statusCode);
 
